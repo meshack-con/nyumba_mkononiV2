@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'l10n/locale_controller.dart';
-import 'screens/splash_screen.dart';
+import 'screens/role_selection_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
@@ -25,7 +25,7 @@ class NyumbaMkononiApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: ThemeController.instance.mode,
-        home: const SplashScreen(),
+        home: const RoleSelectionScreen(),
       ),
     );
   }
