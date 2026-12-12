@@ -297,8 +297,9 @@ class AppStrings {
     'continueToPay': 'Endelea kulipa',
     'confirmPaymentTitle': 'Thibitisha malipo',
     'checkingPaymentStatus': 'Tunaangalia hali ya malipo yako...',
-    'confirmPaymentInstruction': 'Angalia simu yako{channel} - utaona ombi la kuweka PIN ili kuidhinisha malipo ya TZS 10,000. '
-        'Ukishaweka PIN, bonyeza "Nimeshalipa" hapa kuthibitisha.',
+    'confirmPaymentInstruction': 'Angalia simu yako{channel} - utaona ujumbe wa kuthibitisha malipo ya TZS 10,000. '
+        'Thibitisha malipo kwa KUINGIZA PIN NAMBA yako ya mtandao wa simu kwenye simu yako. '
+        'Ukishaweka PIN, bonyeza \"Nimeshalipa\" hapa.',
     'confirmPaymentChannelSuffix': ' ya {channel}',
     'confirmLater': 'Nitathibitisha baadaye',
     'iHavePaid': 'Nimeshalipa',
@@ -597,8 +598,9 @@ class AppStrings {
     'continueToPay': 'Continue to pay',
     'confirmPaymentTitle': 'Confirm payment',
     'checkingPaymentStatus': 'Checking your payment status...',
-    'confirmPaymentInstruction': 'Check your phone{channel} - you\'ll see a prompt to enter your PIN to approve the TZS 10,000 payment. '
-        'Once you\'ve entered it, tap "I\'ve paid" here to confirm.',
+    'confirmPaymentInstruction': 'Check your phone{channel} - you will see a prompt to confirm the TZS 10,000 payment. '
+        'Approve it by ENTERING YOUR MOBILE MONEY PIN on your phone. '
+        'Once you have entered your PIN, tap \"I\'ve paid\" here.',
     'confirmPaymentChannelSuffix': ' on {channel}',
     'confirmLater': 'I\'ll confirm later',
     'iHavePaid': 'I\'ve paid',
