@@ -15,14 +15,12 @@ services:
         value: "60"
       - key: CORS_ORIGINS
         sync: false
-      - key: CLICKPESA_CLIENT_ID
+      - key: PIGAPAY_API_KEY
         sync: false
-      - key: CLICKPESA_API_KEY
+      - key: PIGAPAY_WEBHOOK_SECRET
         sync: false
-      - key: CLICKPESA_CHECKSUM_KEY
-        sync: false
-      - key: CLICKPESA_BASE_URL
-        value: "https://api.clickpesa.com/third-parties"
+      - key: PIGAPAY_BASE_URL
+        value: "https://pay.pigatech.com/api/v1"
       - key: PROPERTY_LISTING_FEE
         value: "5000"
       - key: PROPERTY_LISTING_CURRENCY
