@@ -285,7 +285,7 @@ class AppStrings {
     'paymentSubmitTitle': 'Malipo na kutuma',
     'finalStepCaption': 'Hatua ya mwisho',
     'paymentCompleteMsg': 'Malipo ya TZS 10,000 yamekamilika. Sasa unaweza kutuma tangazo.',
-    'paymentPendingMsg': 'Malipo ya tangazo ni TZS 10,000 (kupitia ClickPesa - M-Pesa/Tigo Pesa/Airtel Money/Halopesa). '
+    'paymentPendingMsg': 'Malipo ya tangazo ni TZS 10,000 (kupitia PigaPay - M-Pesa/Mixx by Yas/Airtel Money/HaloPesa). '
         'Tangazo litapitiwa ndani ya masaa 24 baada ya kutumwa.',
     'confirmOrRetryPayment': 'Thibitisha / jaribu malipo tena',
     'payToContinue': 'Lipa TZS 10,000 kuendelea',
@@ -585,7 +585,7 @@ class AppStrings {
     'paymentSubmitTitle': 'Payment & submit',
     'finalStepCaption': 'Final step',
     'paymentCompleteMsg': 'Your TZS 10,000 payment is complete. You can now submit the listing.',
-    'paymentPendingMsg': 'The listing fee is TZS 10,000 (via ClickPesa - M-Pesa/Tigo Pesa/Airtel Money/Halopesa). '
+    'paymentPendingMsg': 'The listing fee is TZS 10,000 (via PigaPay - M-Pesa/Mixx by Yas/Airtel Money/HaloPesa). '
         'The listing will be reviewed within 24 hours after submission.',
     'confirmOrRetryPayment': 'Confirm / retry payment',
     'payToContinue': 'Pay TZS 10,000 to continue',
