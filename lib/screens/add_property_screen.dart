@@ -49,7 +49,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
   bool _loading = false;
   String? _error;
 
-  // --- Malipo ya ada ya kutangaza nyumba (TZS 10,000 - ClickPesa USSD-PUSH) -
+  // --- Malipo ya ada ya kutangaza nyumba (TZS 10,000 - PigaPay USSD-PUSH) -
   ListingPayment? _payment;
   bool _paymentBusy = false;
   String? _paymentError;
@@ -60,8 +60,8 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
   static const _stepTitleKeys = [
     'photosStepTitle',
     'basicInfoSection',
-    'descriptionStepTitle',
     'amenitiesSection',
+    'descriptionStepTitle',
     'locationSection',
     'ownershipVerificationTitle',
     'paymentSubmitTitle',
@@ -170,7 +170,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
     }
   }
 
-  // --- Hatua 1: mpangishaji analipa TZS 10,000 kwa ClickPesa (USSD-PUSH) --
+  // --- Hatua 1: mpangishaji analipa TZS 10,000 kwa PigaPay (USSD push) --
   Future<String?> _askForPaymentPhone() {
     final controller = TextEditingController();
     return showDialog<String>(
@@ -217,11 +217,13 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
     try {
       final payment = await ApiClient.instance.initiateListingFeePayment(phoneNumber: phone);
       setState(() => _payment = payment);
-      // ClickPesa imeshatuma ombi la USSD moja kwa moja kwenye simu ya
+      // PigaPay imeshatuma ombi la USSD moja kwa moja kwenye simu ya
       // muuzaji (channel: M-Pesa/Tigo Pesa/Airtel Money/Halopesa) - hapa
       // HATUFUNGUI browser (tofauti na Flutterwave iliyokuwepo kabla).
       // Hatua ya mwisho (kuweka PIN kuidhinisha) inafanyika NJE ya app,
       // moja kwa moja kwenye simu ya muuzaji.
+      _paymentProgressTimer?.cancel();
+      if (mounted) setState(() => _paymentBusy = false);
       if (mounted) await _confirmPaymentDialog();
     } on ApiException catch (error) {
       setState(() => _paymentError = error.message);
@@ -234,39 +236,77 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
   }
 
   Future<void> _confirmPaymentDialog() async {
+    var checking = false;
+    Timer? pollTimer;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           Future<void> checkNow() async {
-            setDialogState(() => _paymentBusy = true);
+            if (checking) return;
+            if (dialogContext.mounted) setDialogState(() => checking = true);
             try {
               final updated = await ApiClient.instance.getListingFeePaymentStatus(_payment!.txRef);
-              setState(() => _payment = updated);
+              if (mounted) setState(() => _payment = updated);
               if (updated.isSuccessful || updated.isFailed) {
+                pollTimer?.cancel();
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
+                return;
               }
             } catch (_) {
               // Mtandao huenda umekatika - mtumiaji anaweza kujaribu tena.
-            } finally {
-              setDialogState(() => _paymentBusy = false);
             }
+            if (dialogContext.mounted) setDialogState(() => checking = false);
           }
+
+          // Angalia hali ya malipo yenyewe kila sekunde 6 (mara moja tu
+          // inaundwa kwa dialog hii).
+          pollTimer ??= Timer.periodic(const Duration(seconds: 6), (_) => checkNow());
 
           final channel = _payment?.channel;
           final channelPart = channel != null ? AppStrings.tParams('confirmPaymentChannelSuffix', {'channel': channel}) : '';
           return AlertDialog(
             title: Text(AppStrings.t('confirmPaymentTitle')),
-            content: Text(
-              _paymentBusy
-                  ? AppStrings.t('checkingPaymentStatus')
-                  : AppStrings.tParams('confirmPaymentInstruction', {'channel': channelPart}),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.phone_android, size: 28),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        AppStrings.tParams('confirmPaymentInstruction', {'channel': channelPart}),
+                        style: const TextStyle(fontSize: 15, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+                if (checking) ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(AppStrings.t('checkingPaymentStatus'), style: const TextStyle(fontSize: 13))),
+                    ],
+                  ),
+                ],
+              ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(AppStrings.t('confirmLater'))),
+              TextButton(
+                onPressed: () {
+                  pollTimer?.cancel();
+                  Navigator.pop(dialogContext);
+                },
+                child: Text(AppStrings.t('confirmLater')),
+              ),
               ElevatedButton(
-                onPressed: _paymentBusy ? null : checkNow,
+                onPressed: checking ? null : checkNow,
                 child: Text(AppStrings.t('iHavePaid')),
               ),
             ],
@@ -274,6 +314,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
         },
       ),
     );
+    pollTimer?.cancel();
   }
 
   // --- Uthibitishaji wa kila hatua kabla ya "Endelea" ---------------------
@@ -287,9 +328,9 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
         if (int.tryParse(_priceDigits) == null) return AppStrings.t('priceMustBeNumberError');
         return null;
       case 2:
-        return _description.text.trim().isEmpty ? AppStrings.t('descriptionRequiredError') : null;
-      case 3:
         return null; // huduma ni hiari
+      case 3:
+        return _description.text.trim().isEmpty ? AppStrings.t('descriptionRequiredError') : null;
       case 4:
         return _location == null ? AppStrings.t('locationRequiredError') : null;
       case 5:
@@ -486,9 +527,9 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
       case 1:
         return _basicInfoStep();
       case 2:
-        return _descriptionStep();
-      case 3:
         return _amenitiesStep();
+      case 3:
+        return _descriptionStep();
       case 4:
         return _locationStep();
       case 5:
