@@ -15,23 +15,13 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
 
-    # --- ClickPesa (malipo ya ada ya kutangaza nyumba - TZS 5,000) ------
-    # Client ID na API Key zinapatikana kwenye ClickPesa Merchant
-    # Dashboard (https://merchant.clickpesa.com) -> Settings ->
-    # Developers -> (application yako) -> API Keys.
-    clickpesa_client_id: str = ""
-    clickpesa_api_key: str = ""
-    # Weka hii TU kama umewasha "Checksum" kwenye Dashboard yako kwa
-    # application hii (Settings -> Developers -> application -> Checksum).
-    # Ikiwa umewasha, thamani hii lazima IFANANE KABISA na ile
-    # iliyowekwa kwenye Dashboard - vinginevyo maombi yako yatakataliwa
-    # na webhook haitathibitika. Ukibadilisha mpangilio huu Dashboard-ni,
-    # ni lazima uzalishe upya API tokens zako (ClickPesa wanavyoeleza).
-    clickpesa_checksum_key: str = ""
-    # ClickPesa haina "sandbox" - majaribio hufanyika dhidi ya production
-    # halisi kwa kiasi kidogo cha pesa (soma:
-    # https://docs.clickpesa.com/home/sandbox-and-testing-environment).
-    clickpesa_base_url: str = "https://api.clickpesa.com/third-parties"
+    # --- PigaPay (malipo ya ada ya kutangaza nyumba) ---------------------
+    # Funguo zinapatikana PigaPay Dashboard -> API Keys. Anza na test key
+    # (pp_test_...): hakuna pesa halisi inayosogea. Kisha tengeneza live key
+    # (pp_live_...) na webhook secret yake (whsec_...) - kila key ina secret yake.
+    pigapay_api_key: str = ""
+    pigapay_webhook_secret: str = ""
+    pigapay_base_url: str = "https://pay.pigatech.com/api/v1"
     # Ada ya kutangaza nyumba moja (seller analipa hii kabla tangazo halijapokelewa).
     property_listing_fee: int = 5000
     property_listing_currency: str = "TZS"
