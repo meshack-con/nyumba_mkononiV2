@@ -15,6 +15,7 @@ import cloudinary
 import cloudinary.uploader
 
 from .admin import router as admin_router
+from .admin_extra import router as admin_extra_router, public_router as track_router
 from .ai_assistant import router as ai_router
 from .payments import router as payments_router
 from .auth import create_access_token, get_current_user, hash_password, verify_password
@@ -47,6 +48,8 @@ UPLOADS_DIR.mkdir(exist_ok=True)
 app = FastAPI(title="Nyumba Mkononi API", version="1.0.0")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.include_router(admin_router)
+app.include_router(admin_extra_router)
+app.include_router(track_router)
 app.include_router(payments_router)
 app.include_router(ai_router)
 
@@ -107,6 +110,9 @@ def create_tables() -> None:
     with engine.begin() as connection:
         connection.execute(text(
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_picha_url VARCHAR(500)"
+        ))
+        connection.execute(text(
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_until TIMESTAMPTZ"
         ))
 
 
@@ -193,6 +199,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.username == payload.username))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Username au password si sahihi")
+    if user.banned_until and user.banned_until > datetime.now(timezone.utc):
+        raise HTTPException(status_code=403, detail="Akaunti yako imesimamishwa kwa muda. Wasiliana na Nyumba Mkononi.")
     db.add(LoginEvent(user_id=user.id, role=user.role))
     db.commit()
     return AuthResponse(access_token=create_access_token(user), user=user)
