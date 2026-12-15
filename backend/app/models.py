@@ -39,6 +39,7 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     eneo: Mapped[str | None] = mapped_column(String(150), nullable=True)
     profile_picha_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    banned_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     properties: Mapped[list["Property"]] = relationship(back_populates="owner")
     favorites: Mapped[list["Favorite"]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -140,3 +141,22 @@ class Notification(Base):
     property_id: Mapped[int | None] = mapped_column(ForeignKey("properties.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class AdminMessage(Base):
+    """Ujumbe wa admin (kichwa: Nyumba Mkononi) - rekodi ya historia."""
+    __tablename__ = "admin_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    target: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class PageEvent(Base):
+    """Kila ukurasa unaofunguliwa (view) au kuachwa (exit) - wageni na watumiaji."""
+    __tablename__ = "page_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    visitor_id: Mapped[str] = mapped_column(String(64), index=True)
+    page: Mapped[str] = mapped_column(String(200), index=True)
+    event: Mapped[str] = mapped_column(String(10))
+    logged_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
