@@ -38,6 +38,8 @@ def get_current_user(
     user = db.get(User, int(user_id))
     if user is None:
         raise unauthorized
+    if user.banned_until and user.banned_until > datetime.now(timezone.utc):
+        raise HTTPException(status_code=403, detail="Akaunti yako imesimamishwa kwa muda. Wasiliana na Nyumba Mkononi.")
     return user
 def ensure_admin(current_user: User = Depends(get_current_user)) -> User:
     if not current_user.is_admin:
