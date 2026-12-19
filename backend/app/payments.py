@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from . import pigapay
 from .auth import get_current_user
+from .app_settings import listing_fee
 from .database import get_db, settings
 from .models import Payment, PaymentPurpose, PaymentStatus, User
 from .schemas import PaymentInitiateRequest, PaymentInitiateResponse, PaymentStatusResponse
@@ -50,12 +51,13 @@ async def initiate_listing_fee_payment(
         raise HTTPException(status_code=403, detail="Hatua hii ni ya seller pekee")
 
     phone_number = pigapay.normalize_tz_phone(payload.phone_number)
+    fee = listing_fee(db)  # ada inabadilishwa kutoka admin (Mipangilio)
     tx_ref = _new_tx_ref()
     payment = Payment(
         user_id=current_user.id,
         tx_ref=tx_ref,
         purpose=PaymentPurpose.PROPERTY_LISTING,
-        amount=settings.property_listing_fee,
+        amount=fee,
         currency=settings.property_listing_currency,
         status=PaymentStatus.PENDING,
     )
@@ -66,7 +68,7 @@ async def initiate_listing_fee_payment(
     try:
         result = await pigapay.create_payment(
             order_reference=tx_ref,
-            amount=settings.property_listing_fee,
+            amount=fee,
             phone_number=phone_number,
             description="Ada ya kutangaza nyumba - Nyumba Mkononi",
             metadata={"user_id": current_user.id},
