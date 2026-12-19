@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
-from .auth import ensure_admin
+from .auth import ensure_admin, ensure_super
 from .database import get_db
 from .models import AdminMessage, Feedback, Notification, PageEvent, Payment, PaymentStatus, Property, PropertyStatus, User, UserRole
 
@@ -26,14 +26,14 @@ def track(p: TrackIn, db: Session = Depends(get_db)):
 
 # ---- Dashboard ----
 @router.get("/dashboard")
-def dashboard(db: Session = Depends(get_db)):
+def dashboard(db: Session = Depends(get_db), admin: User = Depends(ensure_admin)):
     t = now().replace(hour=0, minute=0, second=0, microsecond=0)
     starts = {"day": t, "week": t - timedelta(days=t.weekday()), "month": t.replace(day=1), "year": t.replace(month=1, day=1)}
     users = select(func.count()).select_from(User).where(User.is_admin.is_not(True))
     c = lambda q: db.scalar(q) or 0
     pages = db.execute(select(PageEvent.page, func.sum(case((PageEvent.event == "view", 1), else_=0)),
         func.sum(case((PageEvent.event == "exit", 1), else_=0))).group_by(PageEvent.page)).all()
-    return {
+    data = {
         "total_users": c(users),
         "sellers": c(users.where(User.role == UserRole.SELLER)),
         "buyers": c(users.where(User.role == UserRole.BUYER)),
@@ -43,6 +43,9 @@ def dashboard(db: Session = Depends(get_db)):
         "anonymous_visitors": c(select(func.count(func.distinct(PageEvent.visitor_id))).where(PageEvent.logged_in.is_(False))),
         "pages": sorted([{"page": p, "views": int(v or 0), "exits": int(e or 0)} for p, v, e in pages], key=lambda x: -x["exits"]),
     }
+    if (admin.admin_role or "super") != "super":
+        data.pop("balance")  # moderator haoni pesa
+    return data
 
 # ---- Watumiaji ----
 @router.get("/all-users")
@@ -69,7 +72,7 @@ def unban(uid: int, db: Session = Depends(get_db)):
     _user(db, uid).banned_until = None; db.commit(); return {"ok": True}
 
 @router.delete("/users/{uid}", status_code=204)
-def delete_user(uid: int, db: Session = Depends(get_db)):
+def delete_user(uid: int, db: Session = Depends(get_db), _: User = Depends(ensure_super)):
     u = _user(db, uid)
     for prop in list(u.properties): db.delete(prop)
     db.delete(u); db.commit()
