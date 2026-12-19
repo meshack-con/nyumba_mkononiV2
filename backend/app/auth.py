@@ -45,3 +45,9 @@ def ensure_admin(current_user: User = Depends(get_current_user)) -> User:
     if not current_user.is_admin:
         raise HTTPException(status_code=403, detail="Hatua hii ni ya admin pekee")
     return current_user
+
+def ensure_super(current_user: User = Depends(ensure_admin)) -> User:
+    """Admin mkuu pekee (moderator hawezi kuona pesa, kufuta watumiaji, wala kubadilisha mipangilio)."""
+    if (current_user.admin_role or "super") != "super":
+        raise HTTPException(status_code=403, detail="Hatua hii ni ya super-admin pekee")
+    return current_user
