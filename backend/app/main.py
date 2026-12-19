@@ -16,6 +16,7 @@ import cloudinary.uploader
 
 from .admin import router as admin_router
 from .admin_extra import router as admin_extra_router, public_router as track_router
+from .admin_v2 import public_router as reports_router, router as admin_v2_router
 from .ai_assistant import router as ai_router
 from .payments import router as payments_router
 from .auth import create_access_token, get_current_user, hash_password, verify_password
@@ -49,6 +50,8 @@ app = FastAPI(title="Nyumba Mkononi API", version="1.0.0")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.include_router(admin_router)
 app.include_router(admin_extra_router)
+app.include_router(admin_v2_router)
+app.include_router(reports_router)
 app.include_router(track_router)
 app.include_router(payments_router)
 app.include_router(ai_router)
@@ -114,6 +117,17 @@ def create_tables() -> None:
         connection.execute(text(
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_until TIMESTAMPTZ"
         ))
+        # --- Admin v2 ---
+        for stmt in (
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason VARCHAR(300)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_role VARCHAR(20)",
+            "ALTER TABLE properties ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE properties ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(500)",
+            "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS resolved BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS admin_reply TEXT",
+            "ALTER TABLE feedback ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ",
+        ):
+            connection.execute(text(stmt))
 
 
 def public_property_filter():
@@ -331,6 +345,7 @@ def list_properties(
     # kama default (mtumiaji hajaweka filter) na pia kama tiebreaker
     # anapotumia filters.
     query = query.order_by(
+        Property.featured.desc(),  # matangazo "featured" ya admin yanatangulia
         func.coalesce(fav_count_subq.c.fav_count, 0).desc(),
         Property.view_count.desc(),
         Property.created_at.desc(),
