@@ -40,6 +40,8 @@ class User(Base):
     eneo: Mapped[str | None] = mapped_column(String(150), nullable=True)
     profile_picha_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     banned_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ban_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    admin_role: Mapped[str | None] = mapped_column(String(20), nullable=True)  # super | moderator (None = super)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     properties: Mapped[list["Property"]] = relationship(back_populates="owner")
     favorites: Mapped[list["Favorite"]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -50,6 +52,9 @@ class Feedback(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     message: Mapped[str] = mapped_column(Text)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    admin_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 class Property(Base):
@@ -78,6 +83,8 @@ class Property(Base):
     status: Mapped[PropertyStatus] = mapped_column(SqlEnum(PropertyStatus, name="property_status"), default=PropertyStatus.PENDING)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    reject_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     owner: Mapped[User] = relationship(back_populates="properties")
     favorites: Mapped[list["Favorite"]] = relationship(back_populates="property", cascade="all, delete-orphan")
     messages: Mapped[list["Message"]] = relationship(cascade="all, delete-orphan")
@@ -160,3 +167,38 @@ class PageEvent(Base):
     event: Mapped[str] = mapped_column(String(10))
     logged_in: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuditLog(Base):
+    """Kumbukumbu ya kila hatua ya admin (nani alifanya nini, lini)."""
+    __tablename__ = "audit_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    admin_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    admin_name: Mapped[str] = mapped_column(String(50))
+    action: Mapped[str] = mapped_column(String(60), index=True)
+    target_type: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    target_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class Report(Base):
+    """Ripoti ya mtumiaji dhidi ya tangazo au mtumiaji mwingine (utapeli n.k.)."""
+    __tablename__ = "reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reporter_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    property_id: Mapped[int | None] = mapped_column(ForeignKey("properties.id", ondelete="SET NULL"), nullable=True, index=True)
+    reported_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    reason: Mapped[str] = mapped_column(String(60))
+    details: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open | resolved | dismissed
+    resolution: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AppSetting(Base):
+    """Mipangilio inayobadilishwa na admin bila ku-deploy upya (ada, muda wa tangazo, maneno yaliyokatazwa)."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
