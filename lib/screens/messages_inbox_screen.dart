@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../models/conversation.dart';
+import '../models/notification_item.dart';
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import 'chat_screen.dart';
+import 'notification_detail_screen.dart';
 
 class MessagesInboxScreen extends StatefulWidget {
   const MessagesInboxScreen({super.key});
@@ -14,6 +16,7 @@ class MessagesInboxScreen extends StatefulWidget {
 
 class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
   List<ConversationThread> _threads = [];
+  List<NotificationItem> _adminMessages = [];
   bool _loading = true;
 
   @override
@@ -30,6 +33,12 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
     } catch (_) {
       // Endapo imeshindwa, orodha inabaki kama ilivyokuwa - hakuna cha kuvunjika.
     }
+    try {
+      final items = await ApiClient.instance.getNotifications();
+      if (mounted) setState(() => _adminMessages = items.where((n) => n.isAdminMessage).toList());
+    } catch (_) {
+      // Ujumbe wa admin ukishindikana, mazungumzo mengine bado yanaonekana.
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -40,6 +49,30 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
       return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     }
     return '${local.day}/${local.month}/${local.year}';
+  }
+
+  Widget _adminTile(NotificationItem item) {
+    final unread = !item.read;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      leading: CircleAvatar(
+        backgroundColor: unread ? AppTheme.coral : AppTheme.sand,
+        child: Icon(Icons.home_work_outlined, color: unread ? Colors.white : AppTheme.navy),
+      ),
+      title: Text(item.title, style: TextStyle(fontWeight: unread ? FontWeight.w900 : FontWeight.w700)),
+      subtitle: Text(item.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: Text(_formatWhen(item.createdAt), style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+      onTap: () async {
+        if (unread) {
+          try {
+            await ApiClient.instance.markNotificationRead(item.id);
+          } catch (_) {}
+        }
+        if (!mounted) return;
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationDetailScreen(item: item)));
+        _load();
+      },
+    );
   }
 
   @override
@@ -57,7 +90,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
           ),
           if (_loading)
             const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
-          else if (_threads.isEmpty)
+          else if (_threads.isEmpty && _adminMessages.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
@@ -69,7 +102,12 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
                 ]),
               ),
             )
-          else
+          else ...[
+            SliverList.separated(
+              itemCount: _adminMessages.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) => _adminTile(_adminMessages[index]),
+            ),
             SliverList.separated(
               itemCount: _threads.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
@@ -119,6 +157,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen> {
                 );
               },
             ),
+          ],
           const SliverToBoxAdapter(child: SizedBox(height: 90)),
         ],
       ),
