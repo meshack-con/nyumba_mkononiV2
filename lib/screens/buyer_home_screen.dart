@@ -498,7 +498,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(
-                    'assets/images/background_1.png',
+                    'assets/images/background_1.jpg',
                     fit: BoxFit.cover,
                     alignment: Alignment.center,
                     filterQuality: FilterQuality.high,
