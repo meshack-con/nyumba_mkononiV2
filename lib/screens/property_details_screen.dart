@@ -21,8 +21,6 @@ class PropertyDetailsScreen extends StatefulWidget {
 }
 
 class _PropertyDetailsScreenState extends State<PropertyDetailsScreen> {
-  int _photo = 0;
-
   bool _showContact = false;
   bool _loadingContact = false;
   PropertyContact? _contact;
@@ -165,28 +163,9 @@ class _PropertyDetailsScreenState extends State<PropertyDetailsScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
           child: ListView(children: [
-        SizedBox(
+        _PhotoGallery(
+          urls: property.photoUrls.map(ApiClient.instance.assetUrl).toList(),
           height: isWide ? 420 : 300,
-          child: Stack(children: [
-            PageView.builder(
-              itemCount: property.photoUrls.length,
-              onPageChanged: (value) => setState(() => _photo = value),
-              itemBuilder: (_, index) => Image.network(
-                ApiClient.instance.assetUrl(property.photoUrls[index]),
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => ColoredBox(color: AppTheme.sand, child: Icon(Icons.home_work_outlined, size: 60)),
-              ),
-            ),
-            Positioned(
-              left: 20,
-              bottom: 18,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(color: AppTheme.ink, borderRadius: BorderRadius.circular(20)),
-                child: Text('${_photo + 1} / ${property.photoUrls.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
@@ -300,6 +279,132 @@ class _PropertyDetailsScreenState extends State<PropertyDetailsScreen> {
       ]),
         ),
       ),
+    );
+  }
+}
+
+/// Picha kuu juu, picha ndogo (thumbnails) chini za kuchagua.
+class _PhotoGallery extends StatefulWidget {
+  const _PhotoGallery({required this.urls, required this.height});
+  final List<String> urls;
+  final double height;
+
+  @override
+  State<_PhotoGallery> createState() => _PhotoGalleryState();
+}
+
+class _PhotoGalleryState extends State<_PhotoGallery> {
+  final _controller = PageController();
+  int _selected = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _select(int index) {
+    setState(() => _selected = index);
+    _controller.jumpToPage(index);
+  }
+
+  Widget _image(String url, BoxFit fit) => Image.network(
+        url,
+        fit: fit,
+        errorBuilder: (_, __, ___) => ColoredBox(
+          color: AppTheme.sand,
+          child: const Center(child: Icon(Icons.home_work_outlined)),
+        ),
+      );
+
+  /// Inafungua picha kwenye skrini nzima, yenye uwezo wa kukuza (zoom).
+  void _openFullView() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            iconTheme: const IconThemeData(color: Colors.white),
+          ),
+          body: InteractiveViewer(
+            maxScale: 4,
+            child: SizedBox.expand(
+              child: _image(widget.urls[_selected], BoxFit.contain),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final urls = widget.urls;
+    if (urls.isEmpty) {
+      return SizedBox(
+        height: widget.height,
+        child: ColoredBox(
+          color: AppTheme.sand,
+          child: const Center(child: Icon(Icons.home_work_outlined, size: 60)),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        // Picha kuu: inaonekana yote bila kukatwa.
+        SizedBox(
+          height: widget.height,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: urls.length,
+            onPageChanged: (index) => setState(() => _selected = index),
+            itemBuilder: (_, index) => GestureDetector(
+              onTap: _openFullView,
+              child: ColoredBox(
+                color: Colors.white,
+                child: _image(urls[index], BoxFit.contain),
+              ),
+            ),
+          ),
+        ),
+        // Picha ndogo: gusa yoyote kuiona kwenye fremu kuu.
+        if (urls.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (var i = 0; i < urls.length; i++)
+                  GestureDetector(
+                    onTap: () => _select(i),
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: i == _selected ? AppTheme.primary : Colors.black12,
+                          width: i == _selected ? 2.5 : 1,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: _image(urls[i], BoxFit.cover),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
