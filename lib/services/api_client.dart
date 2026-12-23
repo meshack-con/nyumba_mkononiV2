@@ -137,7 +137,9 @@ class ApiClient {
   Future<int> getUnreadMessagesCount() async {
     try {
       final threads = await getConversations();
-      return threads.fold<int>(0, (sum, thread) => sum + thread.unreadCount);
+      final notifications = await getNotifications();
+      final adminUnread = notifications.where((n) => n.isAdminMessage && !n.read).length;
+      return threads.fold<int>(adminUnread, (sum, thread) => sum + thread.unreadCount);
     } catch (_) {
       return 0;
     }
