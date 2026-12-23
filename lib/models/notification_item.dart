@@ -27,6 +27,9 @@ class NotificationItem {
   bool get isPlatform => type == 'platform';
   bool get isOwnerMessage => type == 'owner';
 
+  /// Ujumbe ulioandikwa na admin (backend inauanzishia "Nyumba Mkononi: ").
+  bool get isAdminMessage => isPlatform && title.startsWith('Nyumba Mkononi: ');
+
   factory NotificationItem.fromJson(Map<String, dynamic> json) => NotificationItem(
         id: json['id'] as String,
         type: json['type'] as String,
