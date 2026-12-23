@@ -47,7 +47,7 @@ def _role(u: User) -> str:
 
 @router.get("/me")
 def me(admin: User = Depends(ensure_admin)):
-    return {"id": admin.id, "username": admin.username, "jina": admin.jina_kamili, "admin_role": _role(admin)}
+    return {"id": admin.id, "username": admin.username, "jina": admin.jina_kamili, "simu": admin.namba_ya_simu, "admin_role": _role(admin)}
 
 
 # ======================= Mipangilio =======================
