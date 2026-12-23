@@ -85,22 +85,26 @@ def feedback(db: Session = Depends(get_db)):
 
 # ---- Ujumbe kutoka "Nyumba Mkononi" (unaonekana kwenye /notifications ya app) ----
 class MsgIn(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=180)
     body: str = Field(min_length=1)
-    target: str = "all"  # all | buyer | seller | user:<id>
+    target: str = "all"  # all | buyer | seller | user:<id> | users:<id,id,...>
 
 @router.post("/messages")
 def send_message(p: MsgIn, db: Session = Depends(get_db)):
     q = select(User.id).where(User.is_admin.is_not(True))
     if p.target in ("buyer", "seller"): q = q.where(User.role == UserRole(p.target))
-    elif p.target.startswith("user:"): q = q.where(User.id == int(p.target[5:]))
+    elif p.target.startswith(("user:", "users:")):
+        try: chosen = [int(x) for x in p.target.split(":", 1)[1].split(",")]
+        except ValueError: raise HTTPException(400, "ID ya mtumiaji si sahihi") from None
+        q = q.where(User.id.in_(chosen))
     elif p.target != "all": raise HTTPException(400, "Target si sahihi")
     ids = list(db.scalars(q))
     if not ids: raise HTTPException(404, "Hakuna mtumiaji aliyepatikana")
     db.add_all([Notification(user_id=i, title=f"Nyumba Mkononi: {p.title}", body=p.body) for i in ids])
-    db.add(AdminMessage(title=p.title, body=p.body, target=p.target)); db.commit()
+    db.add(AdminMessage(title=p.title, body=p.body,
+        target=f"watu {len(ids)} waliochaguliwa" if p.target.startswith("users:") else p.target)); db.commit()
     return {"sent_to": len(ids)}
 
 @router.get("/messages")
 def sent_messages(db: Session = Depends(get_db)):
-    return [{"title": m.title, "target": m.target, "created_at": m.created_at} for m in db.scalars(select(AdminMessage).order_by(AdminMessage.id.desc()).limit(100))]
+    return [{"title": m.title, "body": m.body, "target": m.target, "created_at": m.created_at} for m in db.scalars(select(AdminMessage).order_by(AdminMessage.id.desc()).limit(100))]
