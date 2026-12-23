@@ -22,6 +22,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   bool _loading = true;
   bool _checkingAuth = true;
   int _tab = 0;
+  int _adminUnread = 0;
   AppUser? _currentUser;
 
   @override
@@ -67,6 +68,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     final token = await ApiClient.instance.getToken();
     if (token == null) { if (mounted) setState(() => _loading = false); return; }
     try { final data = await ApiClient.instance.getMyProperties(); if (mounted) setState(() => _properties = data); } catch (_) {}
+    try {
+      final items = await ApiClient.instance.getNotifications();
+      if (mounted) setState(() => _adminUnread = items.where((n) => n.isAdminMessage && !n.read).length);
+    } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
 
@@ -133,7 +138,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final totalUnread = _properties.fold<int>(0, (sum, item) => sum + item.unreadMessagesCount);
+    final totalUnread = _properties.fold<int>(_adminUnread, (sum, item) => sum + item.unreadMessagesCount);
     final chatIcon = const Icon(Icons.chat_bubble_outline_rounded);
     final chatIconSelected = const Icon(Icons.chat_bubble_rounded);
     return Scaffold(
